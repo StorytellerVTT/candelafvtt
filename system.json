@@ -1,6 +1,6 @@
 {
   "id": "candelafvtt",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": "Candela Obscura for Foundry (unofficial system)",
   "url": "https://github.com/StorytellerVTT/candelafvtt",
   "description": "Unofficial basic implementation of the Candela Obscura Core Rulebook by Darrington Press. If you like the system, you can find the books and more detail over at https://darringtonpress.com/candela/",
@@ -136,6 +136,6 @@
   "primaryTokenAttribute": "health",
   "secondaryTokenAttribute": "power",
   "manifest": "https://raw.githubusercontent.com/StorytellerVTT/candelafvtt/preview-v14-371/system.json",
-  "download": "https://raw.githubusercontent.com/StorytellerVTT/candelafvtt/preview-v14-371/candelafvtt-v0.1.0.zip",
+  "download": "https://raw.githubusercontent.com/StorytellerVTT/candelafvtt/preview-v14-371/candelafvtt-v0.1.1.zip",
   "changelog": "CHANGELOG.md"
 }

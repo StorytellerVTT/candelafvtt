@@ -1,4 +1,6 @@
 {
+    "TYPES.Actor.Character": "Character",
+    "TYPES.Actor.Circle": "Circle",
     "CANDELAFVTT.nerve": "Nerve",
     "CANDELAFVTT.move": "Move",
     "CANDELAFVTT.move-description": "run, dodge, navigate",

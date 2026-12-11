@@ -17,13 +17,13 @@ jobs:
         run: |
           corepack enable
           yarn install --frozen-lockfile
-          bash -e build.sh 0.1.0
-          unzip -tq dist/candelafvtt-v0.1.0.zip
-          cp dist/candelafvtt-v0.1.0.zip .
+          bash -e build.sh 0.1.1
+          unzip -tq dist/candelafvtt-v0.1.1.zip
+          cp dist/candelafvtt-v0.1.1.zip .
       - name: Store installable preview on this branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f candelafvtt-v0.1.0.zip
+          git add -f candelafvtt-v0.1.1.zip
           git diff --cached --quiet || git commit -m "Build installable Foundry V14 preview"
           git push origin HEAD:preview-v14-371

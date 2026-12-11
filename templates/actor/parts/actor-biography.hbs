@@ -1,30 +1,30 @@
-<nav class='bio-tabs tabs' data-group='primary'>
-    <a class='item' data-tab='bio-background'>{{localize 'CANDELAFVTT.background'}}</a>
-    <a class='item' data-tab='bio-scars'>{{localize 'CANDELAFVTT.scars'}}</a>
-    <a class='item' data-tab='bio-style'>{{localize 'CANDELAFVTT.style'}}</a>
-    <a class='item' data-tab='bio-catalyst'>{{localize 'CANDELAFVTT.catalyst'}}</a>
-    <a class='item' data-tab='bio-question'>{{localize 'CANDELAFVTT.question'}}</a>
-    <a class='item' data-tab='bio-illuminationKeys'>{{localize 'CANDELAFVTT.illuminationKeys'}}</a>
+<nav class='bio-tabs tabs' data-group='biography'>
+    <a class='item' data-action="tab" data-group="biography" data-tab='bio-background'>{{localize 'CANDELAFVTT.background'}}</a>
+    <a class='item' data-action="tab" data-group="biography" data-tab='bio-scars'>{{localize 'CANDELAFVTT.scars'}}</a>
+    <a class='item' data-action="tab" data-group="biography" data-tab='bio-style'>{{localize 'CANDELAFVTT.style'}}</a>
+    <a class='item' data-action="tab" data-group="biography" data-tab='bio-catalyst'>{{localize 'CANDELAFVTT.catalyst'}}</a>
+    <a class='item' data-action="tab" data-group="biography" data-tab='bio-question'>{{localize 'CANDELAFVTT.question'}}</a>
+    <a class='item' data-action="tab" data-group="biography" data-tab='bio-illuminationKeys'>{{localize 'CANDELAFVTT.illuminationKeys'}}</a>
 </nav>
 
 <section class='bio-body'>
 
-    <div class='tab biography' data-group='primary' data-tab='bio-background'>
-        {{editor system.background target='system.background' rollData=rollData button=true owner=owner editable=editable engine='prosemirror' class='prosemirror-editor'}}
+    <div class='tab biography' data-group='biography' data-tab='bio-background'>
+        {{#if editable}}<prose-mirror name="system.background" value="{{system.background}}" toggled>{{{enriched.background}}}</prose-mirror>{{else}}{{{enriched.background}}}{{/if}}
     </div>
-    <div class='tab biography' data-group='primary' data-tab='bio-scars'>
-        {{editor system.scars target='system.scars' rollData=rollData button=true owner=owner editable=editable engine='prosemirror' class='prosemirror-editor'}}
+    <div class='tab biography' data-group='biography' data-tab='bio-scars'>
+        {{#if editable}}<prose-mirror name="system.scars" value="{{system.scars}}" toggled>{{{enriched.scars}}}</prose-mirror>{{else}}{{{enriched.scars}}}{{/if}}
     </div>
-    <div class='tab biography' data-group='primary' data-tab='bio-style'>
-        {{editor system.style target='system.style' rollData=rollData button=true owner=owner editable=editable engine='prosemirror' class='prosemirror-editor'}}
+    <div class='tab biography' data-group='biography' data-tab='bio-style'>
+        {{#if editable}}<prose-mirror name="system.style" value="{{system.style}}" toggled>{{{enriched.style}}}</prose-mirror>{{else}}{{{enriched.style}}}{{/if}}
     </div>
-    <div class='tab biography' data-group='primary' data-tab='bio-catalyst'>
-        {{editor system.catalyst target='system.catalyst' rollData=rollData button=true owner=owner editable=editable engine='prosemirror' class='prosemirror-editor'}}
+    <div class='tab biography' data-group='biography' data-tab='bio-catalyst'>
+        {{#if editable}}<prose-mirror name="system.catalyst" value="{{system.catalyst}}" toggled>{{{enriched.catalyst}}}</prose-mirror>{{else}}{{{enriched.catalyst}}}{{/if}}
     </div>
-    <div class='tab biography' data-group='primary' data-tab='bio-question'>
-        {{editor system.question target='system.question' rollData=rollData button=true owner=owner editable=editable engine='prosemirror' class='prosemirror-editor'}}
+    <div class='tab biography' data-group='biography' data-tab='bio-question'>
+        {{#if editable}}<prose-mirror name="system.question" value="{{system.question}}" toggled>{{{enriched.question}}}</prose-mirror>{{else}}{{{enriched.question}}}{{/if}}
     </div>
-    <div class='tab biography' data-group='primary' data-tab='bio-illuminationKeys'>
+    <div class='tab biography' data-group='biography' data-tab='bio-illuminationKeys'>
         {{> 'systems/candelafvtt/templates/actor/parts/actor-illumination-keys.hbs' }}
     </div>
 

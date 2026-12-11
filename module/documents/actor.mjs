@@ -16,6 +16,7 @@ export class CandelafvttActor extends Actor {
 
     /** @override */
     prepareBaseData() {
+        super.prepareBaseData();
         // Data modifications in this step occur before processing embedded
         // documents or derived data.
     }
@@ -29,10 +30,9 @@ export class CandelafvttActor extends Actor {
      * available both inside and outside of character sheets (such as if an actor
      * is queried and has a roll executed directly from it).
      */
-    async prepareDerivedData() {
+    prepareDerivedData() {
         const actorData = this;
-        const systemData = actorData.system;
-        const flags = actorData.flags.candelafvtt || {};
+        super.prepareDerivedData();
 
         // Make separate methods for each Actor type (character, npc, etc.) to keep
         // things organized.
@@ -43,18 +43,18 @@ export class CandelafvttActor extends Actor {
     /**
      * Prepare Character type specific data
      */
-    async _prepareCharacterData(actorData) {
+    _prepareCharacterData(actorData) {
         if (actorData.type !== CANDELAFVTT.types.character) return;
 
         // Get role and spec from items
         for (let i of actorData.items) {
             // set role.
             if (i.type === CANDELAFVTT.types.role) {
-                actorData.system.role = i;
+                actorData.system.role = i.toObject(false);
             }
             // set specialty.
             else if (i.type === CANDELAFVTT.types.specialty) {
-                actorData.system.specialty = i;
+                actorData.system.specialty = i.toObject(false);
             }
         }
 
@@ -84,9 +84,8 @@ export class CandelafvttActor extends Actor {
 
         // find and add members
         for (let [i, m] of actorData.system.members.entries()) {
-            const actors = foundry.utils.parseUuid(m.uuid);
-            const member = actors.collection.get(actors.documentId);
-            actorData.system.members[i].name = member.name;
+            const member = foundry.utils.fromUuidSync(m.uuid);
+            actorData.system.members[i].name = member?.name ?? m.name ?? m.uuid;
         }
     }
 

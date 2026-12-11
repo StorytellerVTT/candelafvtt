@@ -81,3 +81,46 @@
 //   min-height: 3rem;
 //   max-height: 8rem;
 // }
+
+&.application .window-content {
+  overflow-y: auto;
+}
+
+prose-mirror {
+  display: block;
+  min-height: 8rem;
+}
+
+&.actor.application .window-content {
+  display: block;
+  overflow: auto;
+}
+.Character {
+  display: block;
+  height: auto;
+  .sheet-header {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    height: auto;
+    overflow: visible;
+  }
+  .sheet-body, .bio-body, .tab { height: auto; }
+  .actioncategory {
+    grid-template-columns: minmax(4rem, 1fr) auto auto auto auto;
+    height: auto;
+    min-height: 2.25rem;
+    padding: 3px 6px;
+    gap: 4px;
+    > * { grid-column: auto; }
+    > span { white-space: nowrap; }
+  }
+  input.actioncategory-value, input.action-value {
+    width: 2.5rem;
+    height: 1.65rem;
+    padding: 0 2px;
+    text-align: center;
+    appearance: textfield;
+    &::-webkit-inner-spin-button { appearance: none; }
+  }
+  .action-editbox { text-align: center; }
+}

@@ -3,100 +3,36 @@ import { deepFind } from '../helpers/util.mjs';
 
 import { CANDELAFVTT } from '../helpers/config.mjs';
 
-/**
- * Extend the basic ActorSheet with some very simple modifications
- * @extends {ActorSheet}
- */
-export class CandelafvttActorSheet extends ActorSheet {
-    /** @override */
-    static get defaultOptions() {
-        return mergeObject(super.defaultOptions, {
-            classes: ['candelafvtt', 'sheet', 'actor'],
-            template: 'systems/candelafvtt/templates/actor/actor-sheet.hbs',
-            width: 600,
-            height: 600,
-            tabs: [
-                {
-                    navSelector: '.sheet-tabs',
-                    contentSelector: '.sheet-body',
-                    initial: 'actions',
-                },
-                {
-                    navSelector: '.bio-tabs',
-                    contentSelector: '.bio-body',
-                    initial: 'bio-background',
-                },
-            ],
-        });
-    }
+import { CandelaSheet } from './sheet.mjs';
 
-    /** @override */
-    get template() {
-        return `systems/candelafvtt/templates/actor/actor-${this.actor.type.toLowerCase()}-sheet.hbs`;
-    }
+export class CandelafvttActorSheet extends CandelaSheet(foundry.applications.sheets.ActorSheetV2) {
+    static DEFAULT_OPTIONS = {
+        classes: ['actor'],
+        position: { width: 600, height: 600 },
+        dragDrop: [{ dragSelector: 'li[data-item-id]', dropSelector: null }],
+    };
 
-    /* -------------------------------------------- */
-
-    /** @override */
-    getData() {
-        // Retrieve the data structure from the base sheet. You can inspect or log
-        // the context variable to see the structure, but some key properties for
-        // sheets are the actor object, the data object, whether or not it's
-        // editable, the items array, and the effects array.
-        const context = super.getData();
-
-        // Use a safe clone of the actor data for further operations.
-        const actorData = this.actor.toObject(false);
-
-        // Add the actor's data to context.data for easier access, as well as flags.
-        context.system = actorData.system;
-        context.flags = actorData.flags;
-        // Prepare character data and items.
-        if (actorData.type == CONFIG.CANDELAFVTT.types.character) {
-            this._prepareItems(context);
-            this._prepareCharacterData(context);
+    async _prepareContext(options) {
+        const context = await super._prepareContext(options);
+        context.actor = this.actor;
+        context.items = this.actor.items.map(item => item.toObject(false));
+        context.system = foundry.utils.deepClone(this.actor.system);
+        this._prepareItems(context);
+        const fields = this.actor.type === CANDELAFVTT.types.circle
+            ? ['biography'] : ['background', 'scars', 'style', 'catalyst', 'question'];
+        context.enriched = {};
+        for (const field of fields) {
+            context.enriched[field] = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
+                context.system[field] ?? '', { relativeTo: this.actor, secrets: this.actor.isOwner }
+            );
         }
-
-        // Prepare circle data and items.
-        if (actorData.type == CONFIG.CANDELAFVTT.types.circle) {
-            this._prepareItems(context);
-            this._prepareCircleData(context);
+        if (this.actor.type === CANDELAFVTT.types.circle) this._prepareCircleData(context);
+        else if (context.system.circle?.uuid) {
+            const circle = await foundry.utils.fromUuid(context.system.circle.uuid);
+            context.system.circle.name = circle?.name ?? '';
+            context.system.circle.color = circle?.system.color ?? '';
         }
-
-        // Add roll data for TinyMCE editors.
-        context.rollData = context.actor.getRollData();
-
-        // TODO remove
-        console.log(context);
-
         return context;
-    }
-
-    /**
-     * Prepare character sheets.
-     *
-     * @param {Object} context The actor context.
-     */
-    async _prepareCharacterData(context) {
-        // get current circle data
-        if (context.system.circle.uuid) {
-            const actors = foundry.utils.parseUuid(context.system.circle.uuid);
-            let circle = actors.collection.get(actors.documentId);
-            if (!circle) {
-                // circle is probably gone, clear it
-                let updateData = {};
-                updateData['system.circle.uuid'] = '';
-                updateData['system.circle.name'] = '';
-                updateData['system.circle.color'] = '';
-                context.system.circle.name = '';
-                context.system.circle.color = '';
-                await this.actor.update(updateData);
-            } else {
-                context.system.circle.name = circle.name;
-                context.system.circle.color = circle.system.color;
-                document.documentElement.style.setProperty('--color-shadow-primary', circle.system.color);
-            }
-        }
     }
 
     /**
@@ -123,7 +59,6 @@ export class CandelafvttActorSheet extends ActorSheet {
 
         // Iterate through items, allocating to containers
         for (let i of context.items) {
-            i.img = i.img || DEFAULT_TOKEN;
             if (i.type === CONFIG.CANDELAFVTT.types.gear) {
                 gear.push(i);
             }
@@ -145,134 +80,80 @@ export class CandelafvttActorSheet extends ActorSheet {
     /* -------------------------------------------- */
 
     /** @override */
-    activateListeners(html) {
-        super.activateListeners(html);
-
-        // Render the item sheet for viewing/editing prior to the editable check.
-        html.find('.item-edit').click(ev => {
-            const li = $(ev.currentTarget).parents('.item');
-            const item = this.actor.items.get(li.data('itemId'));
-            item.sheet.render(true);
-        });
-
-        // -------------------------------------------------------------
-        // Everything below here is only needed if the sheet is editable
+    async _onRender(context, options) {
+        await super._onRender(context, options);
+        const listen = (selector, callback) => {
+            for (const el of this.element.querySelectorAll(selector)) {
+                el.addEventListener('click', callback.bind(this));
+            }
+        };
+        const itemFor = event => this.actor.items.get(event.currentTarget.closest('[data-item-id]').dataset.itemId);
+        listen('.item-edit', event => itemFor(event).sheet.render({ force: true }));
         if (!this.isEditable) return;
-
-        // Add Inventory Item
-        html.find('.item-create').click(this._onItemCreate.bind(this));
-
-        // Delete Inventory Item
-        html.find('.item-delete').click(ev => {
-            const li = $(ev.currentTarget).parents('.item');
-            const item = this.actor.items.get(li.data('itemId'));
-            item.delete();
-            li.slideUp(200, () => this.render(false));
+        listen('.item-create', this._onItemCreate);
+        listen('.item-delete', event => itemFor(event).delete());
+        listen('.item-toggle-equip', event => {
+            const item = itemFor(event);
+            return item.update({ 'system.equipped': !item.system.equipped });
         });
-
-        // Delete Inventory Item
-        html.find('.item-toggle-equip').click(ev => {
-            const li = $(ev.currentTarget).parents('.item');
-            const item = this.actor.items.get(li.data('itemId'));
-            let updateData = {};
-            updateData['system.equipped'] = !item.system.equipped;
-            item.update(updateData);
-        });
-
-        if (this.actor.type == CANDELAFVTT.types.circle) {
-            // illumination.
-            html.find('.illumination-point').click(this.onIlluminationClick.bind(this));
-            html.find('.illumination-reset').click(this.onIlluminationReset.bind(this));
-
-            // remove circle member.
-            html.find('.member-remove').click(this.onMemberRemove.bind(this));
-        }
-
-        // Rollable abilities.
-        html.find('.rollable').click(this._onRoll.bind(this));
-
-        html.find('.character-biography').click(() => {
-            setTimeout(() => {
-                this.render(true);
-            }, 50);
-        });
-
-        // Drag events for macros.
-        if (this.actor.isOwner) {
-            let handler = ev => this._onDragStart(ev);
-            html.find('li.item').each((i, li) => {
-                if (li.classList.contains('inventory-header')) return;
-                li.setAttribute('draggable', true);
-                li.addEventListener('dragstart', handler, false);
-            });
-        }
+        listen('.illumination-point', this.onIlluminationClick);
+        listen('.illumination-reset', this.onIlluminationReset);
+        listen('.member-remove', this.onMemberRemove);
+        listen('.rollable', this._onRoll);
     }
 
-    /**
-     * Handle a dropped actor (which should be a circle being dropped on an actor)
-     * @param {Event} event   The event
-     * @param {any} actor   The actor ID object being dropped
-     * @private
-     */
-    /** @override */
-    async _onDropActor(event, actor) {
-        let actors = foundry.utils.parseUuid(actor.uuid);
-        let circle = actors.collection.get(actors.documentId);
-
-        if (this.actor.type == CONFIG.CANDELAFVTT.types.character && circle.type == CONFIG.CANDELAFVTT.types.circle) {
-            let updateData = {};
-            updateData['system.circle.uuid'] = circle.uuid;
-            updateData['system.circle.name'] = circle.name;
-            updateData['system.circle.color'] = circle.system.color;
-            let circleUpdateData = {};
-            circleUpdateData['system.members'] = circle.system.members;
-            circleUpdateData['system.members'].push({ uuid: this.actor.uuid });
-            await this.actor.update(updateData);
-            await circle.update(circleUpdateData);
+    async _onDropActor(event, circle) {
+        if (this.actor.type !== CANDELAFVTT.types.character || circle.type !== CANDELAFVTT.types.circle)
+            return super._onDropActor(event, circle);
+        if (!this.isEditable || !circle.isOwner) return null;
+        const previous = this.actor.system.circle.uuid;
+        const members = circle.system.members;
+        if (!members.some(m => m.uuid === this.actor.uuid)) {
+            await circle.update({ 'system.members': [...members, { uuid: this.actor.uuid }] });
         }
-
-        super._onDropActor(event);
+        await this.actor.update({ 'system.circle': { uuid: circle.uuid, name: circle.name, color: circle.system.color } });
+        if (previous && previous !== circle.uuid) {
+            const old = await foundry.utils.fromUuid(previous);
+            if (old?.isOwner) await old.update({ 'system.members': old.system.members.filter(m => m.uuid !== this.actor.uuid) });
+        }
+        return circle;
     }
 
-    /**
-     * Handle a dropped item
-     * @param {Event} event   The originating click event
-     * @private
-     */
-    /** @override */
-    async _onDropItemCreate(item) {
-        // if item is a role, ask for confirmation and clean out the current role and spec
-        if (item.type == CONFIG.CANDELAFVTT.types.role) {
-            let d = new Dialog({
-                title: 'Change Role',
+    async _onDropItem(event, item) {
+        if (!this.isEditable || item.parent === this.actor ||
+            ![CANDELAFVTT.types.role, CANDELAFVTT.types.specialty].includes(item.type))
+            return super._onDropItem(event, item);
+        const role = item.type === CANDELAFVTT.types.role;
+        if (role) {
+            const confirmed = await foundry.applications.api.DialogV2.confirm({
+                window: { title: 'Change Role' },
                 content: '<p>Please confirm you want to change your role. This will also reset your specialty.</p>',
-                buttons: {
-                    yes: {
-                        icon: '<i class="fas fa-check"></i>',
-                        label: 'Yes',
-                        callback: async () => {
-                            await this.setSpecialty(null, true);
-                            await this.setRole(item);
-                            super._onDropItemCreate(item);
-                        },
-                    },
-                    no: {
-                        icon: '<i class="fas fa-times"></i>',
-                        label: 'No',
-                        callback: () => {},
-                    },
-                },
-                default: 'no',
+                defaultYes: false,
             });
-            d.render(true);
-
-            // if item is a spec, set the spec
-        } else if (item.type == CONFIG.CANDELAFVTT.types.specialty) {
-            this.setSpecialty(item);
-            // else just let the default handler handle it
-        } else {
-            super._onDropItemCreate(item);
+            if (!confirmed) return null;
+        } else if (!this.checkSpecialtyAgainstRole(item.system.roleIdentifier)) {
+            ui.notifications.error(game.i18n.localize('CANDELAFVTT.errors-invalid-spec'));
+            return null;
         }
+        const replaced = this.actor.items.filter(i => i.type === item.type ||
+            (role && i.type === CANDELAFVTT.types.specialty)).map(i => i.id);
+        const created = await super._onDropItem(event, item);
+        if (!created) return null;
+        const updates = role ? { 'system.specialty': '', 'system.role': '' } : { 'system.specialty': '' };
+        if (!role) {
+            for (const [key, value] of Object.entries(item.system.drives)) {
+                updates[`system.actionCategories.${key}.drives`] = { max: value, value };
+                updates[`system.actionCategories.${key}.resistance.value`] = Math.floor(value / 3);
+            }
+            for (const [category, actions] of Object.entries(item.system.actionRatings)) {
+                for (const [key, value] of Object.entries(actions)) {
+                    updates[`system.actionCategories.${category}.actions.${key}.value`] = value;
+                }
+            }
+        }
+        await this.actor.update(updates);
+        await this.actor.deleteEmbeddedDocuments('Item', replaced);
+        return created;
     }
 
     /**
@@ -286,9 +167,9 @@ export class CandelafvttActorSheet extends ActorSheet {
         // Get the type of item to create.
         const type = header.dataset.type;
         // Grab any data associated with this control.
-        const data = duplicate(header.dataset);
+        const data = { ...header.dataset };
         // Initialize a default name.
-        const name = `New ${type.capitalize()}`;
+        const name = `New ${type}`;
         // Prepare the item object.
         const itemData = {
             name: name,
@@ -326,7 +207,7 @@ export class CandelafvttActorSheet extends ActorSheet {
                 const actionPath = element.closest('.action').dataset.attribute;
                 const action = deepFind(this.actor, actionPath);
 
-                if (action) return Action.rollAction(action, actionId);
+                if (action) return Action.rollAction(action, actionId, this.actor);
             }
         }
 
@@ -337,9 +218,6 @@ export class CandelafvttActorSheet extends ActorSheet {
             roll.toMessage({
                 speaker: ChatMessage.getSpeaker({ actor: this.actor }),
                 flavor: label,
-                rollMode: game.settings.get('core', 'rollMode'),
-                type: CONST.CHAT_MESSAGE_TYPES.ROLL,
-                rolls: [roll],
             });
             return roll;
         }
@@ -382,97 +260,13 @@ export class CandelafvttActorSheet extends ActorSheet {
      * @param {Event} event   The originating click event
      * @private
      */
-    onMemberRemove(event) {
-        const uuid = $(event.currentTarget).closest('.item').data('memberUuid');
-
-        let circleUpdateData = {};
-        circleUpdateData['system.members'] = this.actor.system.members.filter(function (member) {
-            return member.uuid !== uuid;
-        });
-        this.actor.update(circleUpdateData);
-
-        const actors = foundry.utils.parseUuid(uuid);
-        const actor = actors.collection.get(actors.documentId);
-        console.log(actor);
-        if (actor) {
-            let actorUpdateData = {};
-            actorUpdateData['system.circle.uuid'] = '';
-            actorUpdateData['system.circle.color'] = '';
-            actorUpdateData['system.circle.name'] = '';
-            actor.update(actorUpdateData);
-        }
-    }
-
-    /* -------------------------------------------- */
-
-    /**
-     * Reset the role
-     * @param {Object} role   The new role
-     * @private
-     */
-    async setRole(role) {
-        // get id of the current role of the actor
-        let embeddedUpdateData = [];
-        for (let i of this.actor.items) {
-            if (i.type == CONFIG.CANDELAFVTT.types.role) {
-                embeddedUpdateData.push(i.id);
-            }
-        }
-
-        // delete current role of the actor
-        await this.actor.deleteEmbeddedDocuments('Item', embeddedUpdateData);
-
-        // prepare new role data
-        let updateData = {};
-        updateData['system.role'] = role;
-
-        // set new role
-        await this.actor.update(updateData);
-    }
-
-    /**
-     * (Re)set the specialty
-     * @param {Object} spec   The new role
-     * @param {boolean} reset Force a reset
-     * @private
-     */
-    async setSpecialty(spec, reset = false) {
-        // check if specialty matches role or reset is forced
-        if (reset || this.checkSpecialtyAgainstRole(spec.system.roleIdentifier)) {
-            // find current specialty
-            let embeddedUpdateData = [];
-            for (let i of this.actor.items) {
-                if (i.type == CONFIG.CANDELAFVTT.types.specialty) {
-                    embeddedUpdateData.push(i.id);
-                }
-            }
-            // delete current specialty
-            await this.actor.deleteEmbeddedDocuments('Item', embeddedUpdateData);
-
-            // set new specialty
-            if (!reset) {
-                let updateData = {};
-                updateData['system.specialty'] = spec;
-
-                for (let [k, v] of Object.entries(spec.system.drives)) {
-                    updateData['system.actionCategories.' + k + '.drives.max'] = v;
-                    updateData['system.actionCategories.' + k + '.drives.value'] = v;
-                    updateData['system.actionCategories.' + k + '.resistance.max'] = Math.floor(v / 3);
-                    updateData['system.actionCategories.' + k + '.resistance.value'] = Math.floor(v / 3);
-                }
-                for (let [ck, cv] of Object.entries(spec.system.actionRatings)) {
-                    for (let [k, v] of Object.entries(cv)) {
-                        updateData['system.actionCategories.' + ck + '.actions.' + k + '.value'] = v;
-                    }
-                }
-
-                await this.actor.update(updateData);
-            }
-            // if the spec is invalid, prompt an error and return
-        } else {
-            ui.notifications.error(game.i18n.localize('CANDELAFVTT.errors-invalid-spec'));
-            return;
-        }
+    async onMemberRemove(event) {
+        const uuid = event.currentTarget.closest('[data-member-uuid]').dataset.memberUuid;
+        const members = this.actor.system.members.filter(member => member.uuid !== uuid);
+        await this.actor.update({ 'system.members': members });
+        const actor = await foundry.utils.fromUuid(uuid);
+        if (actor?.isOwner && actor.system.circle.uuid === this.actor.uuid)
+            await actor.update({ 'system.circle': { uuid: '', color: '', name: '' } });
     }
 
     /**

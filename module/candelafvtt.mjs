@@ -38,14 +38,9 @@ Hooks.once('init', async function () {
     CONFIG.Item.documentClass = CandelafvttItem;
 
     // Register sheet application classes
-    Actors.unregisterSheet('core', ActorSheet);
-    Actors.registerSheet('candelafvtt', CandelafvttActorSheet, {
-        makeDefault: true,
-    });
-    Items.unregisterSheet('core', ItemSheet);
-    Items.registerSheet('candelafvtt', CandelafvttItemSheet, {
-        makeDefault: true,
-    });
+    const { DocumentSheetConfig } = foundry.applications.apps;
+    DocumentSheetConfig.registerSheet(Actor, 'candelafvtt', CandelafvttActorSheet, { makeDefault: true });
+    DocumentSheetConfig.registerSheet(Item, 'candelafvtt', CandelafvttItemSheet, { makeDefault: true });
 
     // Preload Handlebars templates.
     return preloadHandlebarsTemplates();
@@ -96,7 +91,11 @@ Handlebars.registerHelper('eq', function (left, right) {
 
 Hooks.once('ready', async function () {
     // Wait to register hotbar drop hook on ready so that modules could register earlier if they want to
-    Hooks.on('hotbarDrop', (bar, data, slot) => createItemMacro(data, slot));
+    Hooks.on('hotbarDrop', (bar, data, slot) => {
+        if (data.type !== 'Item' || !data.uuid) return;
+        createItemMacro(data, slot).catch(error => ui.notifications.error(error.message));
+        return false;
+    });
 });
 
 /* -------------------------------------------- */
@@ -148,7 +147,7 @@ async function createItemMacro(data, slot) {
     const item = await Item.fromDropData(data);
 
     // Create the macro command using the uuid.
-    const command = `game.candelafvtt.rollItemMacro("${data.uuid}");`;
+    const command = `game.candelafvtt.rollItemMacro(${JSON.stringify(item.uuid)});`;
     let macro = game.macros.find(m => m.name === item.name && m.command === command);
     if (!macro) {
         macro = await Macro.create({
@@ -159,7 +158,7 @@ async function createItemMacro(data, slot) {
             flags: { 'candelafvtt.itemMacro': true },
         });
     }
-    game.user.assignHotbarMacro(macro, slot);
+    await game.user.assignHotbarMacro(macro, slot);
     return false;
 }
 

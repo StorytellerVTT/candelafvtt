@@ -1,8 +1,8 @@
 {
   "id": "candelafvtt",
-  "version": "0.0.10",
+  "version": "0.1.1",
   "title": "Candela Obscura for Foundry (unofficial system)",
-  "url": "https://github.com/ceriath/candelafvtt/",
+  "url": "https://github.com/StorytellerVTT/candelafvtt",
   "description": "Unofficial basic implementation of the Candela Obscura Core Rulebook by Darrington Press. If you like the system, you can find the books and more detail over at https://darringtonpress.com/candela/",
   "license": "LICENSE.txt",
   "authors": [
@@ -125,18 +125,17 @@
     }
   ],
   "compatibility": {
-    "minimum": "11",
-    "verified": "12"
+    "minimum": "14.371",
+    "verified": "14.371",
+    "maximum": "14"
   },
-  "gridDistance": 5,
-  "gridUnits": "ft",
   "grid": {
     "distance": 5,
     "units": "ft"
   },
   "primaryTokenAttribute": "health",
   "secondaryTokenAttribute": "power",
-  "manifest": "https://github.com/ceriath/candelafvtt/releases/latest/download/system.json",
-  "download": "https://github.com/ceriath/candelafvtt/releases/download/v0.0.10/candelafvtt-v0.0.10.zip",
+  "manifest": "https://github.com/StorytellerVTT/candelafvtt/releases/latest/download/system.json",
+  "download": "https://github.com/StorytellerVTT/candelafvtt/releases/download/v0.1.1/candelafvtt-v0.1.1.zip",
   "changelog": "CHANGELOG.md"
 }

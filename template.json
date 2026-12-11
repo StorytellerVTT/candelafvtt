@@ -5,7 +5,7 @@
       "Circle"
     ],
     "htmlFields": [
-      "biography"
+      "biography", "background", "scars", "style", "catalyst", "question", "relationships"
     ],
     "Character": {
       "background": "",
@@ -158,6 +158,7 @@
     }
   },
   "Item": {
+    "htmlFields": ["description"],
     "types": [
       "Ability",
       "Gear",

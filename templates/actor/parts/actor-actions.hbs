@@ -41,7 +41,7 @@
         {{#each actionCategory.actions as |action actionKey|}}
             <li class='action grid grid-8col' data-attribute='system.actionCategories.{{actionCategoryKey}}.actions.{{actionKey}}' data-action-id='{{actionKey}}'>
                 <div class='action-checkbox-icon grid-span-1'>
-                    <input type='checkbox' name='system.actionCategories.{{actionCategoryKey}}.actions.{{actionKey}}.gilded' {{checked action.gilded}} />
+                    <input type='checkbox' name='system.actionCategories.{{actionCategoryKey}}.actions.{{actionKey}}.gilded' {{#if action.gilded}}checked{{/if}} />
                 </div>
                 <a class='rollable grid-span-2 align-center' data-roll-type='action'>
                     <span class='action-label' name='system.actionCategories.{{actionCategoryKey}}.actions.{{actionKey}}.label'>{{localize

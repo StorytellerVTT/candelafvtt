@@ -7,9 +7,9 @@ export class Action {
      * @param {any} action   The actual action object
      * @param {string} actionId The key id of the action
      */
-    static async rollAction(action, actionId) {
+    static async rollAction(action, actionId, actor) {
         const result = await this._prepareActionRoll(actionId);
-        if (result == null) return; // dialog canceled
+        if (!Array.isArray(result)) return; // dialog canceled
         const [drives, extraGildedDice] = result
 
         const actionGilded = (action.gilded && action.value > 0) ? 1 : 0
@@ -19,7 +19,7 @@ export class Action {
 
         if (normalDice > 0) {
             // normal dice
-            const die = new Die({
+            const die = new foundry.dice.terms.Die({
                 number: normalDice,
                 faces: 6,
                 options: { flavor: normalDice == 1 ? game.i18n.localize(`CANDELAFVTT.oneDieRollFlavorLabel`) : game.i18n.format(`CANDELAFVTT.multipleDiceRollFlavorLabel`, {number: normalDice})},
@@ -29,14 +29,14 @@ export class Action {
         }
         if (gildedDice > 0) {
             // gilded dice
-            const die = new Die({
+            const die = new foundry.dice.terms.Die({
                 number: gildedDice,
                 faces: 6,
                 options: { flavor: gildedDice == 1 ? game.i18n.localize(`CANDELAFVTT.oneGildedDieRollFlavorLabel`) : game.i18n.format(`CANDELAFVTT.multipleGildedDiceRollFlavorLabel`, {number: gildedDice})},
                 modifiers: ['kh'],
             });
             if (dice.length > 0) {
-                const plus = new OperatorTerm({ operator: '+' });
+                const plus = new foundry.dice.terms.OperatorTerm({ operator: '+' });
                 dice.push(plus)
             }
             dice.push(die)
@@ -45,15 +45,15 @@ export class Action {
         if (!dice.length) {
             if (action.gilded) {
                 // no dice, but still roll one gilded die, one regular die (yes, this is in the rules)
-                const gildedDie = new Die({
+                const gildedDie = new foundry.dice.terms.Die({
                     number: 1,
                     faces: 6,
                     options: { flavor: game.i18n.localize(`CANDELAFVTT.noDiceGildedDieRollFlavorLabel`) }
                 });
                 dice = [gildedDie]
-                const plus = new OperatorTerm({ operator: '+' });
+                const plus = new foundry.dice.terms.OperatorTerm({ operator: '+' });
                 dice.push(plus)
-                const die = new Die({
+                const die = new foundry.dice.terms.Die({
                     number: 1,
                     faces: 6,
                     options: { flavor: game.i18n.localize(`CANDELAFVTT.noDiceNormalDieRollFlavorLabel`) }
@@ -61,7 +61,7 @@ export class Action {
                 dice.push(die)
             } else {
                 // no dice, roll with disadvantage
-                const die = new Die({
+                const die = new foundry.dice.terms.Die({
                     number: 2,
                     faces: 6,
                     options: { flavor: game.i18n.localize(`CANDELAFVTT.noDiceRollFlavorLabel`) },
@@ -75,23 +75,20 @@ export class Action {
         await r.evaluate();
 
         // construct chat message
-        const speaker = ChatMessage.getSpeaker({ actor: this.actor });
-        const rollMode = game.settings.get('core', 'rollMode');
+        const speaker = ChatMessage.getSpeaker({ actor });
         const label = `[action] ` + game.i18n.localize(`CANDELAFVTT.${actionId}`);
-        const content = await renderTemplate('systems/candelafvtt/templates/chat/roll.hbs', r);
+        const content = await foundry.applications.handlebars.renderTemplate('systems/candelafvtt/templates/chat/roll.hbs', { dice: r.dice.map(die => ({ flavor: die.flavor, total: die.total, results: die.results })) });
 
         const msg = {
             content: content,
             speaker: speaker,
-            rollMode: rollMode,
             flavor: label,
-            type: CONST.CHAT_MESSAGE_TYPES.ROLL,
             rolls: [r],
         };
 
-        AudioHelper.play({ src: 'sounds/dice.wav', volume: 0.8, autoplay: true, loop: false }, true);
+        foundry.audio.AudioHelper.play({ src: 'sounds/dice.wav', volume: 0.8, autoplay: true, loop: false }, true);
         // post to chat
-        CONFIG.ChatMessage.documentClass.create(msg, {});
+        await ChatMessage.create(ChatMessage.applyMode(msg));
 
         return r;
     }
@@ -103,37 +100,16 @@ export class Action {
      */
     static async _prepareActionRoll(actionId) {
         let title = game.i18n.localize(`CANDELAFVTT.${actionId}`);
-        let content = await renderTemplate('systems/candelafvtt/templates/chat/roll-dialog.hbs');
-        let options = {};
-
-        return new Promise(resolve => {
-            new Dialog(
-                {
-                    title,
-                    content,
-                    buttons: {
-                        roll: {
-                            label: game.i18n.localize('CANDELAFVTT.roll'),
-                            callback: html => resolve(this._onRollDialogSubmit(html)),
-                        },
-                    },
-                    default: 'roll',
-                    close: () => resolve(null),
+        let content = await foundry.applications.handlebars.renderTemplate('systems/candelafvtt/templates/chat/roll-dialog.hbs');
+        return foundry.applications.api.DialogV2.prompt({
+            window: { title }, content, rejectClose: false,
+            ok: {
+                label: game.i18n.localize('CANDELAFVTT.roll'),
+                callback: (event, button) => {
+                    const fields = button.form.elements;
+                    return [fields.drives.valueAsNumber || 0, fields.gildedDice.valueAsNumber || 0];
                 },
-                options
-            ).render(true);
+            },
         });
-    }
-
-    /**
-     * Read the drives from the submitted form
-     * @param {html} html The submitted html containing the form
-     * @private
-     */
-    static async _onRollDialogSubmit(html) {
-        const form = html[0].querySelector('form');
-        const drives = parseInt(form.drives.value);
-        const gildedDice = parseInt(form.gildedDice.value);
-        return [drives, gildedDice];
     }
 }

@@ -81,3 +81,12 @@
 //   min-height: 3rem;
 //   max-height: 8rem;
 // }
+
+&.application .window-content {
+  overflow-y: auto;
+}
+
+prose-mirror {
+  display: block;
+  min-height: 8rem;
+}

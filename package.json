@@ -1,6 +1,6 @@
 {
   "name": "candelafvtt",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CSS compiler for the Candela FVTT system",
   "scripts": {
     "build": "gulp build",

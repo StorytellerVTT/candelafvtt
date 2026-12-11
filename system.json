@@ -135,7 +135,7 @@
   },
   "primaryTokenAttribute": "health",
   "secondaryTokenAttribute": "power",
-  "manifest": "https://github.com/StorytellerVTT/candelafvtt/releases/latest/download/system.json",
-  "download": "https://github.com/StorytellerVTT/candelafvtt/releases/download/v0.1.0/candelafvtt-v0.1.0.zip",
+  "manifest": "https://raw.githubusercontent.com/StorytellerVTT/candelafvtt/preview-v14-371/system.json",
+  "download": "https://raw.githubusercontent.com/StorytellerVTT/candelafvtt/preview-v14-371/candelafvtt-v0.1.0.zip",
   "changelog": "CHANGELOG.md"
 }

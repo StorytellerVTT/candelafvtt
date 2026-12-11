@@ -1,0 +1,29 @@
+name: Build V14 preview
+on:
+  push:
+    branches: [preview-v14-371]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build preview archive
+        run: |
+          corepack enable
+          yarn install --frozen-lockfile
+          bash -e build.sh 0.1.0
+          unzip -tq dist/candelafvtt-v0.1.0.zip
+          cp dist/candelafvtt-v0.1.0.zip .
+      - name: Store installable preview on this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f candelafvtt-v0.1.0.zip
+          git diff --cached --quiet || git commit -m "Build installable Foundry V14 preview"
+          git push origin HEAD:preview-v14-371
